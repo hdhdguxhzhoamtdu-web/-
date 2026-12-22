@@ -1,0 +1,6 @@
+{
+  "name": "BLACK RP",
+  "description": "القوانين الرسمية لمدينة BLACK RP — بوابة عربية شاملة ومنظمة لجميع القوانين والأقسام والعقوبات المعتمدة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

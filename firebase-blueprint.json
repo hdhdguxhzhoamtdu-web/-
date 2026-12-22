@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "SiteMeta": {
+      "title": "SiteMeta",
+      "description": "Public metadata, introduction, and conclusion text for the BLACK RP official rules site.",
+      "type": "object",
+      "properties": {
+        "siteName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Official site brand name."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Main page title."
+        },
+        "introductionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Heading of the introduction section."
+        },
+        "introduction": {
+          "type": "array",
+          "description": "Bounded list of introduction paragraphs (max 10)."
+        },
+        "penaltiesSectionOrder": {
+          "type": "integer",
+          "description": "Display order number for the penalties section."
+        },
+        "penaltiesSectionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Heading of the penalties section."
+        },
+        "conclusionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Heading of the conclusion section."
+        },
+        "conclusion": {
+          "type": "array",
+          "description": "Bounded list of conclusion paragraphs (max 10)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Read visibility flag enforced by security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who updated the document."
+        }
+      },
+      "required": [
+        "siteName",
+        "title",
+        "introductionTitle",
+        "introduction",
+        "penaltiesSectionOrder",
+        "penaltiesSectionTitle",
+        "conclusionTitle",
+        "conclusion",
+        "visibility",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "RuleSectionDoc": {
+      "title": "RuleSectionDoc",
+      "description": "A collapsible section grouping official BLACK RP rules.",
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "integer",
+          "description": "Sequential section order (1 to 50)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Official Arabic section title."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Read visibility flag enforced by security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who wrote this section."
+        }
+      },
+      "required": [
+        "order",
+        "title",
+        "visibility",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "RuleDoc": {
+      "title": "RuleDoc",
+      "description": "An individual official rule belonging to a rule section.",
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent section document ID."
+        },
+        "number": {
+          "type": "integer",
+          "description": "Sequential rule number (1 to 200)."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Exact verbatim Arabic rule text."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Read visibility flag enforced by security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who wrote this rule."
+        }
+      },
+      "required": [
+        "sectionId",
+        "number",
+        "text",
+        "visibility",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "PenaltyDoc": {
+      "title": "PenaltyDoc",
+      "description": "An official penalty entry in Section 9 (Penalties).",
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "integer",
+          "description": "Escalation order (1 to 50)."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "English penalty term (e.g., Warning, Ban)."
+        },
+        "arabicLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Arabic penalty explanation."
+        },
+        "fullText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Exact verbatim combined penalty line."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["warning", "jail", "kick", "ban", "permanent"],
+          "description": "Escalation tier for visual styling."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Read visibility flag enforced by security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who wrote this penalty."
+        }
+      },
+      "required": [
+        "order",
+        "code",
+        "arabicLabel",
+        "fullText",
+        "severity",
+        "visibility",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role label for verification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when granted."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SiteMeta" },
+      "description": "Singleton official site metadata (metaId = 'overview') containing introduction and conclusion."
+    },
+    "/rule_sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/RuleSectionDoc" },
+      "description": "Official BLACK RP collapsible rule sections (1 through 8)."
+    },
+    "/rules/{ruleId}": {
+      "schema": { "$ref": "#/entities/RuleDoc" },
+      "description": "Official BLACK RP rules (1 through 46) linked to parent sections via sectionId."
+    },
+    "/penalties/{penaltyId}": {
+      "schema": { "$ref": "#/entities/PenaltyDoc" },
+      "description": "Official BLACK RP penalties displayed in Section 9."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Privileged admin roster used by security rules; client writes denied."
+    }
+  }
+}

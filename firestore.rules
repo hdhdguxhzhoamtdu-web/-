@@ -1,0 +1,330 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global hardened helper primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Verified bootstrapped owner OR trusted /admins/{uid} document
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hdhdguxhzhoamtdu@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUid(val) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= 128 &&
+        val.matches('^[a-zA-Z0-9_\\-]+$') &&
+        val == request.auth.uid;
+    }
+
+    function isBoundedStringList(arr, maxItems, maxItemLen) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= maxItems &&
+        arr[0] is string &&
+        arr[0].size() >= 1 &&
+        arr[0].size() <= maxItemLen;
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints (synchronized with firebase-blueprint.json)
+    // ---------------------------------------------------------
+    function isValidSiteMeta(data) {
+      return data.keys().hasAll([
+          'siteName',
+          'title',
+          'introductionTitle',
+          'introduction',
+          'penaltiesSectionOrder',
+          'penaltiesSectionTitle',
+          'conclusionTitle',
+          'conclusion',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'siteName',
+          'title',
+          'introductionTitle',
+          'introduction',
+          'penaltiesSectionOrder',
+          'penaltiesSectionTitle',
+          'conclusionTitle',
+          'conclusion',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        isValidString(data.siteName, 1, 64) &&
+        isValidString(data.title, 1, 140) &&
+        isValidString(data.introductionTitle, 1, 140) &&
+        isBoundedStringList(data.introduction, 10, 1500) &&
+        data.penaltiesSectionOrder is int &&
+        data.penaltiesSectionOrder >= 1 &&
+        data.penaltiesSectionOrder <= 50 &&
+        isValidString(data.penaltiesSectionTitle, 1, 100) &&
+        isValidString(data.conclusionTitle, 1, 100) &&
+        isBoundedStringList(data.conclusion, 10, 1500) &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidUid(data.updatedBy);
+    }
+
+    function isValidRuleSection(data) {
+      return data.keys().hasAll([
+          'order',
+          'title',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'order',
+          'title',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.order is int &&
+        data.order >= 1 &&
+        data.order <= 50 &&
+        isValidString(data.title, 1, 120) &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidUid(data.updatedBy);
+    }
+
+    function isValidRule(data) {
+      return data.keys().hasAll([
+          'sectionId',
+          'number',
+          'text',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'sectionId',
+          'number',
+          'text',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        isValidId(data.sectionId) &&
+        data.number is int &&
+        data.number >= 1 &&
+        data.number <= 200 &&
+        isValidString(data.text, 1, 1200) &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidUid(data.updatedBy);
+    }
+
+    function isValidPenalty(data) {
+      return data.keys().hasAll([
+          'order',
+          'code',
+          'arabicLabel',
+          'fullText',
+          'severity',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'order',
+          'code',
+          'arabicLabel',
+          'fullText',
+          'severity',
+          'visibility',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.order is int &&
+        data.order >= 1 &&
+        data.order <= 50 &&
+        isValidString(data.code, 1, 80) &&
+        isValidString(data.arabicLabel, 1, 200) &&
+        isValidString(data.fullText, 1, 300) &&
+        data.severity in ['warning', 'jail', 'kick', 'ban', 'permanent'] &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidUid(data.updatedBy);
+    }
+
+    // ---------------------------------------------------------
+    // 1. Site Metadata (singleton 'overview', public read, no PII)
+    // ---------------------------------------------------------
+    match /site_meta/{metaId} {
+      allow get: if isValidId(metaId) &&
+        metaId == 'overview' &&
+        (resource == null || existing().visibility == 'public');
+      allow list: if existing().visibility == 'public';
+      allow create: if isAdmin() &&
+        isValidId(metaId) &&
+        metaId == 'overview' &&
+        isValidSiteMeta(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(metaId) &&
+        isValidSiteMeta(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName',
+          'title',
+          'introductionTitle',
+          'introduction',
+          'penaltiesSectionOrder',
+          'penaltiesSectionTitle',
+          'conclusionTitle',
+          'conclusion',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 2. Rule Sections (1..8, public read, admin write)
+    // ---------------------------------------------------------
+    match /rule_sections/{sectionId} {
+      allow get: if isValidId(sectionId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isAdmin() &&
+        isValidId(sectionId) &&
+        isValidRuleSection(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(sectionId) &&
+        isValidRuleSection(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'order',
+          'title',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(sectionId);
+    }
+
+    // ---------------------------------------------------------
+    // 3. Rules (1..46, public read, admin write, parent sync)
+    // ---------------------------------------------------------
+    match /rules/{ruleId} {
+      allow get: if isValidId(ruleId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isAdmin() &&
+        isValidId(ruleId) &&
+        isValidRule(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/rule_sections/$(incoming().sectionId));
+      allow update: if isAdmin() &&
+        isValidId(ruleId) &&
+        isValidRule(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().sectionId == existing().sectionId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'number',
+          'text',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(ruleId);
+    }
+
+    // ---------------------------------------------------------
+    // 4. Penalties (Section 9, public read, admin write)
+    // ---------------------------------------------------------
+    match /penalties/{penaltyId} {
+      allow get: if isValidId(penaltyId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isAdmin() &&
+        isValidId(penaltyId) &&
+        isValidPenalty(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(penaltyId) &&
+        isValidPenalty(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'order',
+          'code',
+          'arabicLabel',
+          'fullText',
+          'severity',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(penaltyId);
+    }
+
+    // ---------------------------------------------------------
+    // 5. Admin Roster (self-get only, zero client writes)
+    // ---------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(adminId) &&
+        request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
